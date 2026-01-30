@@ -42,35 +42,34 @@ export const appRouter = router({
         }
 
         const token = await createSessionToken();
-        const cookieName = getSessionCookieName();
-        const isSecure = ctx.req.protocol === 'https' || ctx.req.headers['x-forwarded-proto'] === 'https';
-        const cookieOptions = getPassphraseSessionCookieOptions(isSecure);
-
-        ctx.res.cookie(cookieName, token, cookieOptions);
-
-        return { success: true, message: 'ログイン成功' };
+        console.log('[Login] Generated token for passphrase auth');
+        return { success: true, message: 'ログイン成功', token };
       }),
 
-    // ログアウト
-    logout: publicProcedure.mutation(({ ctx }) => {
-      const cookieName = getSessionCookieName();
-      const isSecure = ctx.req.protocol === 'https' || ctx.req.headers['x-forwarded-proto'] === 'https';
-      const cookieOptions = getPassphraseSessionCookieOptions(isSecure);
-      ctx.res.clearCookie(cookieName, { ...cookieOptions, maxAge: -1 });
+    // ログアウト (localStorageベースなのでサーバー側では何もしない)
+    logout: publicProcedure.mutation(() => {
       return { success: true };
     }),
 
     // 認証状態確認
     checkAuth: publicProcedure.query(async ({ ctx }) => {
-      const cookieName = getSessionCookieName();
-      const token = ctx.req.cookies?.[cookieName];
+      // Authorizationヘッダーからトークンを取得
+      const authHeader = ctx.req.headers['authorization'];
+      const token = authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : null;
 
       if (!token) {
+        console.log('[Auth] Missing authorization token');
         return { authenticated: false };
       }
 
       const isValid = await verifySessionToken(token);
-      return { authenticated: isValid };
+      if (!isValid) {
+        console.log('[Auth] Invalid session token');
+        return { authenticated: false };
+      }
+
+      console.log('[Auth] Token verified successfully');
+      return { authenticated: true };
     }),
   }),
 

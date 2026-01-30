@@ -8,14 +8,17 @@ import { Activity } from 'lucide-react';
 
 export default function Login() {
   const [passphrase, setPassphrase] = useState('');
+  const utils = trpc.useUtils();
   const loginMutation = trpc.passphraseAuth.login.useMutation({
-    onSuccess: (data) => {
-      if (data.success) {
+    onSuccess: async (data) => {
+      if (data.success && data.token) {
+        // トークンをlocalStorageに保存
+        localStorage.setItem('lumeris_auth_token', data.token);
         toast.success(data.message);
-        // ページをリロードして認証状態を反映
-        window.location.href = '/';
+        // 認証状態キャッシュを無効化して再フェッチ
+        await utils.passphraseAuth.checkAuth.invalidate();
       } else {
-        toast.error(data.message);
+        toast.error(data.message || 'ログインに失敗しました');
       }
     },
     onError: (error) => {

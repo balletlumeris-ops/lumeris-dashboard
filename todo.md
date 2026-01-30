@@ -63,3 +63,15 @@
 ## Bug Fix: ログイン問題
 - [x] Cookie設定を開発環境に対応 (secure: false)
 - [x] sameSite設定の調整
+
+## Debug: Cookie設定が反映されない問題
+- [x] サーバー側でCookie設定のデバッグログ追加
+- [x] NODE_ENVで開発/本番判定しsecure設定を切り替え
+- [x] ログイン後のリダイレクトをinvalidateに変更
+
+## 認証方式変更: Cookie → LocalStorage
+- [x] サーバー側: トークンをレスポンスで返すように変更
+- [x] サーバー側: リクエストヘッダーからトークンを取得
+- [x] クライアント側: localStorageにトークン保存
+- [x] クライアント側: tRPCリクエストにトークンヘッダー追加
+- [x] 認証チェックロジックの更新

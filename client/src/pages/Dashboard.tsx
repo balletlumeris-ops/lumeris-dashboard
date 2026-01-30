@@ -35,6 +35,8 @@ export default function Dashboard() {
   // ログアウト
   const logoutMutation = trpc.passphraseAuth.logout.useMutation({
     onSuccess: () => {
+      // localStorageからトークンを削除
+      localStorage.removeItem('lumeris_auth_token');
       toast.success('ログアウトしました');
       window.location.href = '/';
     },
