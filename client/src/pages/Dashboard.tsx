@@ -15,6 +15,7 @@ import {
   Download,
 } from 'lucide-react';
 import type { MonthlyFinanceData } from '@shared/types';
+import { exportToCSV } from '@/lib/csvExport';
 
 export default function Dashboard() {
   const [currentMonth, setCurrentMonth] = useState(
@@ -224,6 +225,14 @@ export default function Dashboard() {
                 className="flex items-center gap-2"
               >
                 <Save size={18} /> 月次保存
+              </Button>
+              <Button
+                onClick={() => data && exportToCSV(data, currentMonth)}
+                disabled={!data}
+                variant="outline"
+                className="flex items-center gap-2"
+              >
+                <Download size={18} /> CSV
               </Button>
               <Button
                 onClick={() => logoutMutation.mutate()}
