@@ -2,6 +2,20 @@ import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { publicProcedure, router } from "./_core/trpc";
+import { z } from "zod";
+import {
+  verifyPassphrase,
+  createSessionToken,
+  verifySessionToken,
+  getSessionCookieName,
+  getSessionCookieOptions as getPassphraseSessionCookieOptions,
+} from "./passphrase-auth";
+import {
+  getMonthlyData,
+  saveMonthlyData,
+  getDefaultMonthlyData,
+} from "./kv";
+import type { MonthlyFinanceData } from "@shared/types";
 
 export const appRouter = router({
     // if you need to use socket.io, read and register route in server/_core/index.ts, all api should start with '/api/' so that the gateway can route correctly
@@ -17,12 +31,86 @@ export const appRouter = router({
     }),
   }),
 
-  // TODO: add feature routers here, e.g.
-  // todo: router({
-  //   list: protectedProcedure.query(({ ctx }) =>
-  //     db.getUserTodos(ctx.user.id)
-  //   ),
-  // }),
+  // 合言葉認証ルーター
+  passphraseAuth: router({
+    // ログイン
+    login: publicProcedure
+      .input(z.object({ passphrase: z.string() }))
+      .mutation(async ({ input, ctx }) => {
+        if (!verifyPassphrase(input.passphrase)) {
+          return { success: false, message: '合言葉が正しくありません' };
+        }
+
+        const token = await createSessionToken();
+        const cookieName = getSessionCookieName();
+        const cookieOptions = getPassphraseSessionCookieOptions(
+          ctx.req.protocol === 'https'
+        );
+
+        ctx.res.cookie(cookieName, token, cookieOptions);
+
+        return { success: true, message: 'ログイン成功' };
+      }),
+
+    // ログアウト
+    logout: publicProcedure.mutation(({ ctx }) => {
+      const cookieName = getSessionCookieName();
+      const cookieOptions = getPassphraseSessionCookieOptions(
+        ctx.req.protocol === 'https'
+      );
+      ctx.res.clearCookie(cookieName, { ...cookieOptions, maxAge: -1 });
+      return { success: true };
+    }),
+
+    // 認証状態確認
+    checkAuth: publicProcedure.query(async ({ ctx }) => {
+      const cookieName = getSessionCookieName();
+      const token = ctx.req.cookies?.[cookieName];
+
+      if (!token) {
+        return { authenticated: false };
+      }
+
+      const isValid = await verifySessionToken(token);
+      return { authenticated: isValid };
+    }),
+  }),
+
+  // 月次データ管理ルーター
+  finance: router({
+    // 月次データ取得
+    getMonthlyData: publicProcedure
+      .input(z.object({ month: z.string() }))
+      .query(async ({ input }) => {
+        const saved = await getMonthlyData(input.month);
+        if (saved) {
+          return saved;
+        }
+        // データがない場合はデフォルトを返す
+        return {
+          studioId: 'lumeris',
+          month: input.month,
+          data: getDefaultMonthlyData(),
+          updatedAt: Date.now(),
+        };
+      }),
+
+    // 月次データ保存
+    saveMonthlyData: publicProcedure
+      .input(
+        z.object({
+          month: z.string(),
+          data: z.any(), // MonthlyFinanceDataの詳細なバリデーションは省略
+        })
+      )
+      .mutation(async ({ input }) => {
+        const saved = await saveMonthlyData(
+          input.month,
+          input.data as MonthlyFinanceData
+        );
+        return saved;
+      }),
+  }),
 });
 
 export type AppRouter = typeof appRouter;
