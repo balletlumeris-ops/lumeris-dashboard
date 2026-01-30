@@ -49,11 +49,11 @@ export function getSessionCookieName(): string {
 /**
  * セッションCookieのオプションを取得
  */
-export function getSessionCookieOptions(secure: boolean = true) {
+export function getSessionCookieOptions(secure: boolean = false) {
   return {
     httpOnly: true,
     secure,
-    sameSite: 'lax' as const,
+    sameSite: secure ? ('none' as const) : ('lax' as const),
     maxAge: SESSION_MAX_AGE,
     path: '/',
   };

@@ -43,9 +43,8 @@ export const appRouter = router({
 
         const token = await createSessionToken();
         const cookieName = getSessionCookieName();
-        const cookieOptions = getPassphraseSessionCookieOptions(
-          ctx.req.protocol === 'https'
-        );
+        const isSecure = ctx.req.protocol === 'https' || ctx.req.headers['x-forwarded-proto'] === 'https';
+        const cookieOptions = getPassphraseSessionCookieOptions(isSecure);
 
         ctx.res.cookie(cookieName, token, cookieOptions);
 
@@ -55,9 +54,8 @@ export const appRouter = router({
     // ログアウト
     logout: publicProcedure.mutation(({ ctx }) => {
       const cookieName = getSessionCookieName();
-      const cookieOptions = getPassphraseSessionCookieOptions(
-        ctx.req.protocol === 'https'
-      );
+      const isSecure = ctx.req.protocol === 'https' || ctx.req.headers['x-forwarded-proto'] === 'https';
+      const cookieOptions = getPassphraseSessionCookieOptions(isSecure);
       ctx.res.clearCookie(cookieName, { ...cookieOptions, maxAge: -1 });
       return { success: true };
     }),
