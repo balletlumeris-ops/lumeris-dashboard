@@ -11,14 +11,9 @@ export type TrpcContext = {
 export async function createContext(
   opts: CreateExpressContextOptions
 ): Promise<TrpcContext> {
-  let user: User | null = null;
-
-  try {
-    user = await sdk.authenticateRequest(opts.req);
-  } catch (error) {
-    // Authentication is optional for public procedures.
-    user = null;
-  }
+  // OAuth authentication disabled - using passphrase auth only
+  // User will be null, passphrase auth handles authentication separately
+  const user: User | null = null;
 
   return {
     req: opts.req,
